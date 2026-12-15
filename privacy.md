@@ -13,7 +13,8 @@ Contact: open an issue at https://github.com/Adhvik408/premortem-legal/issues
 When a pull request is opened or updated in a repository where Premortem for Bitbucket is installed, the apps
 read, as the app (not as you):
 
-- the pull request's title, branch names, commit hashes and diff, and source files from the repository at the
+- the pull request's title, description, branch names, commit hashes and diff, and source files from the
+  repository at the
   base and source commits, including the repository's `premortem.yml`;
 - Jira work items and Jira Service Management requests named in the pull request's title or branch, and the
   work items directly linked to them;
@@ -23,7 +24,7 @@ read, as the app (not as you):
 - Confluence pages linked from those work items (in their web links, descriptions or comments), and Confluence
   pages that carry the Confluence labels the repository's `premortem.yml` names.
 
-When you open a Premortem surface yourself (the Jira issue panel, the admin page, Rovo chat or the MCP tools),
+When you open the Premortem panel on a Jira work item, or a Jira admin presses **Sync context** on the admin page,
 the site app may also read the Atlassian Teamwork Graph as you, to find related work items, pull requests,
 deployments and owning teams, and read a work item's parent, child work items and issue links from Jira as you.
 That data is used only to route the investigation and to cite sources. It is never sent to a model.
@@ -37,7 +38,11 @@ Everything is stored inside Atlassian's Forge platform for your site or workspac
 and Forge Object Store). Nothing is stored on servers we run.
 
 - **Investigation records:** the pull request, commits, experiments run, their measured results, the verdict and
-  the evidence the verdict cites (excerpts of code and of linked Jira, JSM and Confluence content).
+  the evidence the verdict cites (excerpts of code and of linked Jira, JSM and Confluence content). Quoted Jira,
+  JSM and Confluence text can contain people's names as written there; a mention of a person is not stored by name.
+- **Repository copies:** Premortem for Bitbucket caches the source files and folder listings it reads at the base
+  and source commits for 30 days, so a run can resume without reading them again. Investigation records include
+  the system map read from the base commit's `premortem.yml` (system names, file paths and settings).
 - **Run progress:** while an investigation runs, a working copy of it, including the text sent to the model and
   the model's replies, so an interrupted run can resume. The model text is removed from it when the run
   finishes; a run that never finishes keeps it with the other records.
@@ -45,23 +50,30 @@ and Forge Object Store). Nothing is stored on servers we run.
   to its page, and, once an admin approves or rejects it, that admin's Atlassian account ID and the time. If an
   admin later retires an approved rule (it stays listed but is no longer checked), that admin's Atlassian account
   ID and the time are kept as well.
-- **Cached Teamwork Graph facts:** for a work item whose Premortem panel someone opened, the related work items,
-  pull requests, deployments and owning teams the graph returned, and the parent, child and linked work items
-  Jira returned to that person, kept for 14 days. They are used to route investigations and cite sources, and are
-  never sent to a model.
+- **Cached Teamwork Graph facts:** for a work item whose Premortem panel someone opened, or that a Jira admin
+  synced from the admin page, the related work items, pull requests, deployments and owning teams the graph
+  returned, and the parent, child and linked work items Jira returned to that person, kept for 14 days. They are
+  used to route investigations and cite sources, and are never sent to a model. Investigation records keep no
+  account ID from them. A run uses the other facts only while it is in progress, and its stored report keeps a
+  fact only if the report's explanation cites it.
 - **Pairing data:** the Bitbucket workspace and site that are paired, and a shared signing secret.
 - **Operational records:** model usage (model, token counts, latency) for cost control, without prompt contents.
-- **Atlassian account IDs** of people who start an action (for example a Rovo or MCP request, or the admin
-  page's Set up demo), so the request can be run with their permissions, and, from the Teamwork Graph, the
-  account IDs of a work item's assignee and reporter, cached for 14 days. We do not store names, email
-  addresses or profile data.
+- **Atlassian account IDs:** of the person whose Premortem panel or Sync context read the Teamwork Graph, and of
+  a work item's assignee and reporter from the Teamwork Graph, cached for 14 days; of the Jira admin who approves,
+  rejects or retires an invariant; and of the admin who presses Set up demo. A request to extract invariants is
+  run with the requester's permissions, and their ID is not stored. To report these IDs to Atlassian (below), the
+  site app keeps a list of the account IDs it has stored, and where, until the account is closed or the app is
+  uninstalled. We do not collect names, email addresses or profile data about people.
   Only the Jira and Confluence site app keeps account IDs; Premortem for Bitbucket removes them from the
   reports it stores and posts. Once a day the site app reports the account IDs it holds to Atlassian, as
   Atlassian asks apps to, and when an account has been closed it deletes or overwrites that ID wherever
   the app stored it.
 
-Records stay until the app is uninstalled. On uninstall, Atlassian deletes the app's Forge storage. Teamwork
-Graph documents the app wrote are deleted by Atlassian when the connector is disconnected.
+Records stay until the app is uninstalled, and some expire sooner: cached Teamwork Graph facts after 14 days, run
+working copies too large for a database row (kept in Object Store) and cached repository files after 30 days, and
+the reports Premortem for Bitbucket keeps for its pull request panel after 120 days. On uninstall, Atlassian
+deletes the app's Forge storage. Teamwork Graph documents the app wrote are deleted by Atlassian when the
+connector is disconnected.
 
 ## Where results appear
 
@@ -70,7 +82,16 @@ Results stay inside your Atlassian products:
 - On the pull request: a comment, a Code Insights report and the Premortem panel (Premortem for Bitbucket).
 - On each Jira work item the pull request names: a short comment with the verdict and a summary of the
   experiments (no excerpts of Jira, JSM or Confluence content), and the Premortem panel. The panel shows a
-  report's cited sources only to people who can view them.
+  report's cited Jira, JSM and Confluence sources, its explanation and the pull request's title only to people who
+  can view every source it cites (a failed rule from the invariant library is still named with the Confluence
+  page it came from). It does not check access to the Bitbucket repository: anyone who can view the work item
+  sees the pull request's number, link and commits and the experiments' results, including the values used and
+  the files whose changes a control run reverted.
+- If an org admin connects Premortem's Teamwork Graph connector, the site app writes one document to the
+  Teamwork Graph after each completed investigation of a change that `premortem.yml` covers, linked to the
+  work items the pull request names. It holds the verdict, a summary of the experiments, the commits and links to
+  the pull request and work items (no model explanation, no excerpts and no source titles). Everyone on the site
+  can see it.
 - If an admin presses **Set up demo** on the admin page, the site app creates demo work items, an optional
   JSM request and optional Confluence pages in the projects and space the admin chooses. Pressing it again
   restores that demo content; it never deletes anything.
