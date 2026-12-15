@@ -25,8 +25,8 @@ read, as the app (not as you):
 
 When you open a Premortem surface yourself (the Jira issue panel, the admin page, Rovo chat or the MCP tools),
 the site app may also read the Atlassian Teamwork Graph as you, to find related work items, pull requests,
-deployments and owning teams. That data is used only to route the investigation and to cite sources. It is never
-sent to a model.
+deployments and owning teams, and read a work item's parent, child work items and issue links from Jira as you.
+That data is used only to route the investigation and to cite sources. It is never sent to a model.
 
 When you ask Premortem to extract invariants from a Confluence page (the page's Premortem action, or Rovo), the
 site app reads that page as you, so it can only read a page you can view.
@@ -44,8 +44,9 @@ and Forge Object Store). Nothing is stored on servers we run.
 - **Invariant library:** rules proposed from Confluence pages, each with the line of text it came from and a link
   to its page, and, once an admin approves or rejects it, that admin's Atlassian account ID and the time.
 - **Cached Teamwork Graph facts:** for a work item whose Premortem panel someone opened, the related work items,
-  pull requests, deployments and owning teams the graph returned, kept for 14 days. They are used to route
-  investigations and cite sources, and are never sent to a model.
+  pull requests, deployments and owning teams the graph returned, and the parent, child and linked work items
+  Jira returned to that person, kept for 14 days. They are used to route investigations and cite sources, and are
+  never sent to a model.
 - **Pairing data:** the Bitbucket workspace and site that are paired, and a shared signing secret.
 - **Operational records:** model usage (model, token counts, latency) for cost control, without prompt contents.
 - **Atlassian account IDs** of people who start an action (for example a Rovo or MCP request, or the admin
