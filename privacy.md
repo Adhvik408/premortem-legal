@@ -42,7 +42,9 @@ and Forge Object Store). Nothing is stored on servers we run.
   the model's replies, so an interrupted run can resume. The model text is removed from it when the run
   finishes; a run that never finishes keeps it with the other records.
 - **Invariant library:** rules proposed from Confluence pages, each with the line of text it came from and a link
-  to its page, and, once an admin approves or rejects it, that admin's Atlassian account ID and the time.
+  to its page, and, once an admin approves or rejects it, that admin's Atlassian account ID and the time. If an
+  admin later retires an approved rule (it stays listed but is no longer checked), that admin's Atlassian account
+  ID and the time are kept as well.
 - **Cached Teamwork Graph facts:** for a work item whose Premortem panel someone opened, the related work items,
   pull requests, deployments and owning teams the graph returned, and the parent, child and linked work items
   Jira returned to that person, kept for 14 days. They are used to route investigations and cite sources, and are
